@@ -6,3 +6,4 @@ dist/
 build/
 *.egg-info/
 tracker-data/
+.tracker-data-dir

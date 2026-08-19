@@ -1,17 +1,29 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
-from .storage import TrackerError, add_meal, add_weight, all_meals, all_weights, archive_profile, confirm_meal, init_data_dir, load_profile, save_profile, validate_data
+from .storage import TrackerError, add_meal, add_weight, all_meals, all_weights, archive_profile, confirm_meal, init_data_dir, load_profile, save_profile, validate_data, write_project_pointer
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-def _data_dir(value: str) -> Path:
-    return Path(value).expanduser().resolve()
+def _data_dir(value: str | None) -> Path:
+    if value:
+        return Path(value).expanduser().resolve()
+    if configured := os.environ.get("TRACKER_DATA_DIR"):
+        return Path(configured).expanduser().resolve()
+    for directory in (Path.cwd(), *Path.cwd().parents):
+        pointer = directory / ".tracker-data-dir"
+        if pointer.exists():
+            target = Path(pointer.read_text(encoding="utf-8").strip()).expanduser()
+            if target.is_absolute():
+                return target.resolve()
+            raise TrackerError(f"project data pointer must contain an absolute path: {pointer}")
+    raise TrackerError("no data directory configured; run tracker init here or pass --data-dir")
 
 
 def _now(value: str | None) -> datetime:
@@ -32,26 +44,27 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     init = sub.add_parser("init", help="create a new private tracker data directory")
     init.add_argument("--data-dir", required=True)
+    init.add_argument("--no-project-pointer", action="store_true", help="do not write a local .tracker-data-dir pointer in the current project")
     _profile_args(init)
     meal = sub.add_parser("meal", help="record meals")
     meal_sub = meal.add_subparsers(dest="meal_command", required=True)
     add = meal_sub.add_parser("add")
-    add.add_argument("--data-dir", required=True); add.add_argument("--name", required=True)
+    add.add_argument("--data-dir"); add.add_argument("--name", required=True)
     add.add_argument("--kcal", type=float, required=True); add.add_argument("--protein-g", type=float, required=True)
     add.add_argument("--status", choices=("actual", "estimated", "planned"), default="actual")
     add.add_argument("--source", default="user"); add.add_argument("--at")
-    confirm = meal_sub.add_parser("confirm"); confirm.add_argument("--data-dir", required=True); confirm.add_argument("record_id")
+    confirm = meal_sub.add_parser("confirm"); confirm.add_argument("--data-dir"); confirm.add_argument("record_id")
     weight = sub.add_parser("weight", help="record weights")
     weight_sub = weight.add_subparsers(dest="weight_command", required=True)
     weight_add = weight_sub.add_parser("add")
-    weight_add.add_argument("--data-dir", required=True); weight_add.add_argument("--kg", type=float, required=True)
+    weight_add.add_argument("--data-dir"); weight_add.add_argument("--kg", type=float, required=True)
     weight_add.add_argument("--condition", default="condition not documented"); weight_add.add_argument("--body-fat-percent", type=float); weight_add.add_argument("--at")
     status = sub.add_parser("status", help="show current actual/forecast totals")
-    status.add_argument("--data-dir", required=True)
+    status.add_argument("--data-dir")
     calibration = sub.add_parser("calibrate", help="produce or apply a conservative budget proposal")
-    calibration.add_argument("--data-dir", required=True); calibration.add_argument("--dry-run", action="store_true"); calibration.add_argument("--apply", action="store_true"); calibration.add_argument("--yes", action="store_true")
+    calibration.add_argument("--data-dir"); calibration.add_argument("--dry-run", action="store_true"); calibration.add_argument("--apply", action="store_true"); calibration.add_argument("--yes", action="store_true")
     validate = sub.add_parser("validate", help="validate tracker files")
-    validate.add_argument("--data-dir", required=True)
+    validate.add_argument("--data-dir")
     return parser
 
 
@@ -100,7 +113,10 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.command == "init":
-            paths = init_data_dir(_data_dir(args.data_dir), REPO_ROOT, {key: str(getattr(args, key)) for key in ("timezone", "locale", "goal", "daily_calorie_target", "protein_target_g", "weekend_buffer_kcal")})
+            data_dir = _data_dir(args.data_dir)
+            paths = init_data_dir(data_dir, REPO_ROOT, {key: str(getattr(args, key)) for key in ("timezone", "locale", "goal", "daily_calorie_target", "protein_target_g", "weekend_buffer_kcal")})
+            if not args.no_project_pointer:
+                paths.append(write_project_pointer(Path.cwd(), data_dir))
             print("Created private tracker data:\n" + "\n".join(str(path) for path in paths))
         elif args.command == "meal" and args.meal_command == "add":
             print(add_meal(_data_dir(args.data_dir), when=_now(args.at), name=args.name, kcal=args.kcal, protein_g=args.protein_g, status=args.status, source=args.source))

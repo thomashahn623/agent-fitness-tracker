@@ -19,6 +19,13 @@ own skill-installation guidance. `adapters/codex/skills/` and
 `adapters/claude/skills/` are deliberately separate; they share only the
 installed `tracker` command.
 
+For Claude, simply open this cloned folder as the project: the ready-to-use
+skills live in `.claude/skills/`. After the one-time setup, upload a food or
+nutrition-label photo directly in the Claude chat and ask Claude to track it.
+Claude reads visible label values, stores the resulting numbers locally, then
+reports the updated status. Images are interpreted by Claude; the tracker stores
+only the extracted entry, not the image.
+
 ## First run
 
 Your data is sensitive health-related personal data. Choose a new, private
@@ -30,6 +37,10 @@ non-empty directories, repositories, and paths inside this project.
   --goal lose --daily-calorie-target 2200 --protein-target-g 150
 ```
 
+Unless `--no-project-pointer` is supplied, setup creates the git-ignored
+`.tracker-data-dir` file in this project. Later commands and Claude skills find
+the private data directory automatically, so no data path is needed per photo.
+
 The setup skill gathers these values conversationally and previews the command
 before it is run. The data directory contains a local `.gitignore`, but backup,
 encryption and sync choices remain the user's responsibility.
@@ -37,12 +48,12 @@ encryption and sync choices remain the user's responsibility.
 ## Commands
 
 ```bash
-.venv/bin/tracker meal add --data-dir "$HOME/.local/share/agent-fitness-tracker" \
+.venv/bin/tracker meal add \
   --name "Skyr" --kcal 150 --protein-g 20 --status actual
-.venv/bin/tracker weight add --data-dir "$HOME/.local/share/agent-fitness-tracker" \
+.venv/bin/tracker weight add \
   --kg 83.7 --condition "morning, fasted"
-.venv/bin/tracker status --data-dir "$HOME/.local/share/agent-fitness-tracker"
-.venv/bin/tracker calibrate --data-dir "$HOME/.local/share/agent-fitness-tracker" --dry-run
+.venv/bin/tracker status
+.venv/bin/tracker calibrate --dry-run
 ```
 
 `planned` meals are forecast only. Run `tracker meal confirm <record-id>` after

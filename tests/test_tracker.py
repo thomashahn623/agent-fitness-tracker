@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -28,6 +29,22 @@ class TrackerTests(unittest.TestCase):
     def test_init_refuses_project_path(self) -> None:
         with self.assertRaisesRegex(TrackerError, "outside the repository"):
             assert_safe_new_data_dir(REPO_ROOT / "tracker-data", REPO_ROOT)
+
+    def test_project_pointer_resolves_data_dir_for_later_commands(self) -> None:
+        project = Path(self.temp.name) / "claude-project"; project.mkdir()
+        linked_data = Path(self.temp.name) / "linked-private-data"
+        previous = Path.cwd()
+        try:
+            os.chdir(project)
+            self.assertEqual(main(["init", "--data-dir", str(linked_data)]), 0)
+            self.assertTrue((project / ".tracker-data-dir").exists())
+            self.assertEqual(main(["meal", "add", "--name", "Photo meal", "--kcal", "300", "--protein-g", "20", "--source", "photo-label"]), 0)
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(main(["status"]), 0)
+            self.assertIn("300 kcal", output.getvalue())
+        finally:
+            os.chdir(previous)
 
     def test_planned_meal_is_not_actual_until_confirmed(self) -> None:
         record_id = add_meal(self.data, when=datetime.now().astimezone(), name="Dinner", kcal=600, protein_g=30, status="planned", source="estimate")
