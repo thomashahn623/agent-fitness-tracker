@@ -52,6 +52,14 @@ def profile_path(data_dir: Path) -> Path:
     return data_dir / "profile.yaml"
 
 
+def write_project_pointer(project_dir: Path, data_dir: Path) -> Path:
+    pointer = project_dir.resolve() / ".tracker-data-dir"
+    if pointer.exists():
+        raise TrackerError(f"project data pointer already exists at {pointer}; refusing to overwrite it")
+    _atomic_write(pointer, f"{data_dir.resolve()}\n")
+    return pointer
+
+
 def init_data_dir(data_dir: Path, repo_root: Path, profile: dict[str, str]) -> list[Path]:
     data_dir = assert_safe_new_data_dir(data_dir, repo_root)
     paths = [profile_path(data_dir), data_dir / "meals", data_dir / "weights", data_dir / ".gitignore"]

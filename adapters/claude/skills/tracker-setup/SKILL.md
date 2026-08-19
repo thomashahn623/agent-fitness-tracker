@@ -5,6 +5,7 @@ description: Set up a new private Agent Fitness Tracker data directory when a us
 
 # Tracker setup
 
-Use the same flow as the Codex adapter: explain sensitivity, collect profile
-values, preview the exact absolute `tracker init` command, and require approval
-before running it. Never overwrite existing data.
+Explain sensitivity, collect profile values, preview the exact absolute
+`tracker init` command, and require approval before running it. Use a new private
+data path outside Git. The default setup writes a git-ignored project pointer so
+later tracking commands do not need the data path. Never overwrite data.
