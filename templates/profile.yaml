@@ -1,0 +1,9 @@
+# Sensitive health-related personal data. Keep this file outside a Git repository.
+schema_version: 1
+timezone: Europe/Berlin
+locale: de-DE
+goal: maintain
+daily_calorie_target: 2000
+protein_target_g: 150
+weekend_buffer_kcal: 0
+calibration_enabled: true

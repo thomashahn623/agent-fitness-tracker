@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-fitness-tracker"
+version = "0.1.0"
+description = "Private, local-first calorie and weight tracking CLI for agent skills."
+requires-python = ">=3.11,<3.14"
+license = {text = "MIT"}
+readme = "README.md"
+authors = [{name = "Agent Fitness Tracker contributors"}]
+
+[project.scripts]
+tracker = "tracker_core.cli:main"
+
+[tool.setuptools]
+packages = ["tracker_core"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
